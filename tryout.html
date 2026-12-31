@@ -124,7 +124,8 @@ table.kat input{width:20px;height:20px;accent-color:var(--blue);cursor:pointer}
   table.kat td.c{width:70px}
 }
 </style>
-<style>.qbody table.info{min-width:260px}.qbody .opt svg{display:block}.strike{text-decoration:line-through;letter-spacing:1px}</style>
+<style>.fr{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;line-height:1.1;margin:0 2px;font-size:.92em}.fr span:first-child{border-bottom:1.5px solid currentColor;padding:0 2px}.mx{white-space:nowrap}.stim{background:#f3f6fb;border-left:4px solid var(--blue);border-radius:0 8px 8px 0;padding:10px 14px;margin:0 0 14px}.fig img{display:block;height:auto}.opt.mc .letter{border-radius:6px}.qbody ol.num{list-style:none;counter-reset:k;padding-left:30px}.qbody ol.num li{counter-increment:k;position:relative}.qbody ol.num li:before{content:"(" counter(k) ")";position:absolute;left:-30px}table.kat td img{display:block;max-width:100%}
+.qbody table.info{min-width:260px}.qbody .opt svg{display:block}.strike{text-decoration:line-through;letter-spacing:1px}</style>
 </head>
 <body>
 
@@ -145,13 +146,15 @@ table.kat input{width:20px;height:20px;accent-color:var(--blue);cursor:pointer}
   <select id="jenis">
     <option value="tka">TO TKA · 30 soal sesuai kisi-kisi</option>
     <option value="lab">Seleksi SMP (gaya Labschool) · 40 soal pilihan ganda</option>
+    <option value="abak">Bank Soal TKA (Holiday Class ABAK) · 30 soal acak dari 80</option>
   </select>
+  <p style="font-size:14px;margin:6px 0 0">Paket Bank Soal TKA mengambil 30 soal acak dari 80 soal latihan TKA Holiday Class (ABAK Academy): pilihan ganda, PG kompleks, dan Benar/Salah, lengkap dengan pembahasan.</p>
   <p style="font-size:14px;margin:6px 0 0" id="jenisInfo">Paket Seleksi SMP berisi pecahan, perbandingan, diskon, luas bangun datar, dan volume, berurutan dari mudah ke sukar (tanpa soal HOTS).</p>
   <label for="nama">Nama / inisial peserta</label>
   <input id="nama" placeholder="contoh: A.R." maxlength="40">
   <label for="kode">Kode paket (opsional)</label>
-  <input id="kode" inputmode="numeric" maxlength="6" placeholder="kosongkan untuk mendapat soal baru">
-  <p style="font-size:14px;margin:6px 0 0">Setiap tryout memakai angka dan data baru. Masukkan kode paket yang sama jika ingin mengulang soal yang persis sama (kode 5 angka = TO TKA, kode 6 angka = Seleksi SMP), misalnya agar beberapa murid mengerjakan paket yang sama.</p>
+  <input id="kode" inputmode="numeric" maxlength="7" placeholder="kosongkan untuk mendapat soal baru">
+  <p style="font-size:14px;margin:6px 0 0">Setiap tryout memakai angka dan data baru. Masukkan kode paket yang sama jika ingin mengulang soal yang persis sama (kode 5 angka = TO TKA, kode 6 angka = Seleksi SMP, kode 7 angka = Bank Soal TKA), misalnya agar beberapa murid mengerjakan paket yang sama.</p>
   <label for="durasi">Waktu pengerjaan</label>
   <select id="durasi">
     <option value="75">75 menit</option>
@@ -162,6 +165,7 @@ table.kat input{width:20px;height:20px;accent-color:var(--blue);cursor:pointer}
   <ul>
     <li><b>PG</b>: pilih satu jawaban yang paling tepat.</li>
     <li><b>PG Kategori / Benar–Salah</b>: pilih satu kategori untuk <b>setiap</b> pernyataan.</li>
+    <li><b>PG Kompleks</b> (Bank Soal TKA): centang <b>semua</b> jawaban yang benar; dianggap benar jika pilihanmu tepat sama dengan kunci.</li>
     <li>Centang <b>Ragu-ragu</b> jika ingin memeriksa soal itu lagi nanti.</li>
     <li>Soal kategori dianggap benar jika semua pernyataannya dijawab benar.</li>
   </ul>
@@ -224,6 +228,7 @@ table.kat input{width:20px;height:20px;accent-color:var(--blue);cursor:pointer}
   </div>
 </div>
 
+<script src="abak.js"></script>
 <script>
 function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return ((t^t>>>14)>>>0)/4294967296;}}
 let R=Math.random;function setSeed(s){R=mulberry32(s);}
@@ -1210,6 +1215,8 @@ const LABPLAN=[[30,0],[31,0],[32,0],[30,1],[31,1],[32,1],[31,1],[30,2],[31,2],[3
 function genLab(){const seen=new Set();return LABPLAN.map(([i,l])=>{for(let t=0;t<60;t++){try{const q=G[i](l);if(seen.has(q.s)&&t<59)continue;seen.add(q.s);q.t='pg';q.m=IND[i][0];q.lv=l;return q;}catch(e){if(t===59)throw e;}}});}
 
 
+/* Paket Bank Soal TKA (Holiday Class ABAK): 30 soal acak dari 80 */
+function genAbak(){return shuffle(ABAK.map((q,i)=>i)).slice(0,30).map(i=>JSON.parse(JSON.stringify(ABAK[i])));}
 const L='ABCD';
 let Q=[],seed=0;
 let ans=[];
@@ -1217,9 +1224,9 @@ let flag=[];
 let cur=0, endAt=0, startAt=0, tick=null, nama='', finished=false;
 const $=id=>document.getElementById(id);
 
-function isAnswered(i){const a=ans[i];return Q[i].t==='pg'?a!==null:a.every(x=>x!==null);}
-function isPartial(i){const a=ans[i];return Q[i].t!=='pg'&&a.some(x=>x!==null)&&!a.every(x=>x!==null);}
-function typeLabel(q){if(q.t==='pg')return 'Pilihan Ganda';const c=q.c.join('/');return c==='Benar/Salah'?'Benar / Salah':'PG Kategori ('+q.c.join(' / ')+')';}
+function isAnswered(i){const a=ans[i];return Q[i].t==='pg'?a!==null:Q[i].t==='mc'?a.some(Boolean):a.every(x=>x!==null);}
+function isPartial(i){const a=ans[i];return Q[i].t==='kat'&&a.some(x=>x!==null)&&!a.every(x=>x!==null);}
+function typeLabel(q){if(q.t==='pg')return 'Pilihan Ganda';if(q.t==='mc')return 'PG Kompleks · pilih semua jawaban yang benar';const c=q.c.join('/');return c==='Benar/Salah'?'Benar / Salah':'PG Kategori ('+q.c.join(' / ')+')';}
 
 function render(){
   const q=Q[cur];
@@ -1228,6 +1235,8 @@ function render(){
   let h='<div>'+q.s+'</div>';
   if(q.t==='pg'){
     h+='<div class="opts">'+q.o.map((o,j)=>`<label class="opt ${ans[cur]===j?'sel':''}" data-j="${j}"><span class="letter">${L[j]}</span><span>${o}</span></label>`).join('')+'</div>';
+  }else if(q.t==='mc'){
+    h+='<div class="opts">'+q.o.map((o,j)=>`<label class="opt mc ${ans[cur][j]?'sel':''}" data-j="${j}"><span class="letter">${ans[cur][j]?'✓':L[j]}</span><span>${o}</span></label>`).join('')+'</div>';
   }else{
     h+='<table class="kat"><tr><th style="text-align:left">Pernyataan</th>'+q.c.map(c=>`<th>${c}</th>`).join('')+'</tr>'+
       q.r.map((r,i)=>`<tr><td>${String.fromCharCode(97+i)}. ${r}</td>`+q.c.map((c,j)=>`<td class="c"><input type="radio" name="r${i}" data-i="${i}" data-j="${j}" ${ans[cur][i]===j?'checked':''} aria-label="${c}"></td>`).join('')+'</tr>').join('')+'</table>';
@@ -1238,6 +1247,8 @@ function render(){
   $('next').textContent=cur===Q.length-1?'Selesai ›':'Berikutnya ›';
   if(q.t==='pg'){
     $('qbody').querySelectorAll('.opt').forEach(el=>el.onclick=()=>{ans[cur]=+el.dataset.j;save();render();});
+  }else if(q.t==='mc'){
+    $('qbody').querySelectorAll('.opt').forEach(el=>el.onclick=()=>{const j=+el.dataset.j;ans[cur][j]=!ans[cur][j];save();el.classList.toggle('sel',ans[cur][j]);el.querySelector('.letter').textContent=ans[cur][j]?'✓':L[j];renderGrid();});
   }else{
     $('qbody').querySelectorAll('input[type=radio]').forEach(el=>el.onchange=()=>{ans[cur][+el.dataset.i]=+el.dataset.j;save();renderGrid();});
   }
@@ -1261,11 +1272,11 @@ function runTimer(){
 function save(){try{localStorage.setItem('tkaacak6',JSON.stringify({seed,ans,flag,cur,endAt,startAt,nama}));}catch(e){}}
 function clearSave(){try{localStorage.removeItem('tkaacak6');}catch(e){}}
 
-function load(sd){seed=sd;setSeed(seed);const lab=sd>=100000;Q=lab?genLab():genTO();$('paketTop').textContent='Kode paket '+seed;$('nSoal').textContent=Q.length;$('brandT').textContent=lab?'Latihan Seleksi SMP · Matematika':'TO TKA Matematika SD 2026';}
+function load(sd){seed=sd;setSeed(seed);const ab=sd>=1000000,lab=!ab&&sd>=100000;Q=ab?genAbak():lab?genLab():genTO();$('paketTop').textContent='Kode paket '+seed;$('nSoal').textContent=Q.length;$('brandT').textContent=ab?'Bank Soal TKA Matematika · Holiday Class':lab?'Latihan Seleksi SMP · Matematika':'TO TKA Matematika SD 2026';}
 function begin(){
   nama=$('nama').value.trim()||'Peserta';
-  const kc=parseInt($('kode').value,10),lab=$('jenis').value==='lab';load(kc>0?kc:(lab?100000:10000)+Math.floor(Math.random()*90000));
-  ans=Q.map(q=>q.t==='pg'?null:q.r.map(()=>null));flag=Q.map(()=>false);cur=0;
+  const kc=parseInt($('kode').value,10),jn=$('jenis').value;load(kc>0?kc:jn==='abak'?1000000+Math.floor(Math.random()*9000000):(jn==='lab'?100000:10000)+Math.floor(Math.random()*90000));
+  ans=Q.map(q=>q.t==='pg'?null:q.t==='mc'?q.o.map(()=>false):q.r.map(()=>null));flag=Q.map(()=>false);cur=0;
   const d=+$('durasi').value;
   startAt=Date.now(); endAt=d?startAt+d*60000:0;
   enterExam();
@@ -1282,7 +1293,7 @@ function askFinish(){
   $('mNo').classList.remove('hidden');$('mYes').textContent='Ya, selesai';
   $('modal').classList.remove('hidden');
 }
-function correct(i){const q=Q[i],a=ans[i];return q.t==='pg'?a===q.k:a.every((x,j)=>x===q.k[j]);}
+function correct(i){const q=Q[i],a=ans[i];return q.t==='pg'?a===q.k:q.t==='mc'?a.every((x,j)=>x===q.k.includes(j)):a.every((x,j)=>x===q.k[j]);}
 function finish(timeout){
   if(finished)return; finished=true; clearInterval(tick);
   $('modal').classList.add('hidden');
@@ -1302,12 +1313,16 @@ function renderReview(f){
     if(q.t==='pg'){
       const a=ans[i];
       body=`<div class="ans">Jawabanmu: <b>${a===null?'(kosong)':L[a]+'. '+q.o[a]}</b></div><div class="ans">Kunci: <b>${L[q.k]}. ${q.o[q.k]}</b></div>`;
+    }else if(q.t==='mc'){
+      const a=ans[i];
+      body='<table class="kat"><tr><th style="text-align:left">Pilihan</th><th>Jawabanmu</th><th>Kunci</th></tr>'+q.o.map((o,j)=>{const k=q.k.includes(j),good=!!a[j]===k;
+        return `<tr><td>${L[j]}. ${o}</td><td class="c ${good?'mark-ok':'mark-no'}">${a[j]?'✓ dipilih':'–'}</td><td class="c">${k?'✓ benar':'–'}</td></tr>`;}).join('')+'</table>';
     }else{
       body='<table class="kat"><tr><th style="text-align:left">Pernyataan</th><th>Jawabanmu</th><th>Kunci</th></tr>'+q.r.map((r,j)=>{
         const a=ans[i][j],good=a===q.k[j];
         return `<tr><td>${String.fromCharCode(97+j)}. ${r}</td><td class="c ${good?'mark-ok':'mark-no'}">${a===null?'–':q.c[a]}</td><td class="c">${q.c[q.k[j]]}</td></tr>`;}).join('')+'</table>';
     }
-    return `<div class="rv ${ok?'ok':'no'}"><div class="rh">Soal ${i+1}<span class="badge ${ok?'ok':'no'}" ${!ok&&!isAnswered(i)?'style="background:#8a93a3"':''}>${ok?'Benar':isAnswered(i)?'Salah':'Belum lengkap'}</span><span style="font-weight:400;color:var(--muted);font-size:14px">${q.m}</span></div><div style="margin-bottom:8px">${q.s}</div>${body}<div class="exp"><b>Pembahasan:</b> ${q.e}</div><div style="font-size:13px;color:var(--muted);margin-top:6px">Tingkat soal: ${['Mudah','Sedang','Sukar'][q.lv]}</div></div>`;
+    return `<div class="rv ${ok?'ok':'no'}"><div class="rh">Soal ${i+1}<span class="badge ${ok?'ok':'no'}" ${!ok&&!isAnswered(i)?'style="background:#8a93a3"':''}>${ok?'Benar':isAnswered(i)?'Salah':'Belum lengkap'}</span><span style="font-weight:400;color:var(--muted);font-size:14px">${q.m}</span></div><div style="margin-bottom:8px">${q.s}</div>${body}<div class="exp"><b>Pembahasan:</b> ${q.e}</div>${q.lv===undefined?'':`<div style="font-size:13px;color:var(--muted);margin-top:6px">Tingkat soal: ${['Mudah','Sedang','Sukar'][q.lv]}</div>`}</div>`;
   }).join('')||'<p style="color:var(--muted)">Tidak ada soal di kategori ini.</p>';
 }
 

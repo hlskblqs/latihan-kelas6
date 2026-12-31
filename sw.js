@@ -1,6 +1,6 @@
 // Online: always fetch the newest version (and keep a copy). Offline: use the saved copy.
 const CACHE='latihan6';
-const FILES=['./','index.html','cat.html','tryout.html','bin.html','manifest.webmanifest','icon-192.png','icon-512.png','apple-touch-icon.png'];
+const FILES=['./','index.html','cat.html','tryout.html','bin.html','abak.js','manifest.webmanifest','icon-192.png','icon-512.png','apple-touch-icon.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting()));});
 self.addEventListener('activate',e=>{e.waitUntil(self.clients.claim());});
 self.addEventListener('fetch',e=>{
